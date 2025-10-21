@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twelve Days Merge — Airy Fairy Press</title>
+  <meta name="description" content="12 Days of Christmas merge puzzle. Slide to merge: Partridge → Turtle Doves → French Hens … → Drummers Drumming." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#fffdf8; --card:#ffffff; --ink:#221b22; --muted:#5b5360; --tile:#fff; --tile-shadow:rgba(0,0,0,0.1);
+      --red:#c62828; --green:#2e7d32; --gold:#c4a86b; --snow:#f4f7ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; color:var(--ink);
+      background:
+        radial-gradient(1000px 700px at -10% -10%, #fff1f1 0%, transparent 60%),
+        radial-gradient(1000px 700px at 110% 110%, #eef7ff 0%, transparent 60%),
+        var(--bg);
+    }
+    .wrap{max-width:980px; margin:0 auto; padding:24px}
+    header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px}
+    .logo{font-family:"Playfair Display",serif; font-weight:700; font-size:28px; letter-spacing:.5px}
+
+    .panel{display:grid; grid-template-columns:320px 1fr; gap:24px}
+    @media (max-width:900px){.panel{grid-template-columns:1fr}}
+
+    .card{background:var(--card); border:1px solid #efe6f1; border-radius:20px; box-shadow:0 12px 30px -16px rgba(70,60,60,.25); padding:16px}
+
+    .board{aspect-ratio:1/1; width:100%; max-width:520px; background:linear-gradient(180deg,#fff,var(--snow)); border-radius:18px; padding:10px; box-shadow:inset 0 0 0 1px #efe6f1; position:relative; touch-action:manipulation}
+    .grid{display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(5,1fr); gap:10px; height:100%}
+    .cell{position:relative; background:linear-gradient(180deg,#fafbfd,#f7f9ff); border:1px dashed #ece8f1; border-radius:14px}
+
+    .tile{position:relative; display:flex; align-items:center; justify-content:center; font-size:30px; user-select:none; width:100%; height:100%; filter: drop-shadow(0 6px 10px var(--tile-shadow));}
+    .face{display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%; background:var(--tile); border-radius:12px; border:1px solid #efe6f1}
+    .label{font-size:12px; color:var(--muted); margin-top:2px}
+
+    .hud{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .pill{background:#fff; border:1px solid #efe6f1; padding:10px 12px; border-radius:14px; min-width:110px; text-align:center}
+    .big{font-weight:700}
+    .btn{cursor:pointer; background:linear-gradient(180deg,#fff,#fff7fb); border:1px solid #efe6f1; border-radius:12px; padding:10px 14px; font-weight:600}
+    .btn.gold{background:linear-gradient(180deg,#fff8ea,#fff); border-color:#f1e3c5; color:#7a5f1e}
+
+    .help h3{font-family:"Playfair Display",serif; margin:.3em 0}
+    .help p{color:#5a5060; line-height:1.6}
+    .help ul{margin:.2em 0 .6em 1.1em; color:#5a5060}
+
+    .footer{margin-top:20px; font-size:12px; color:#7a6c82}
+    .goldline{height:1px; background:linear-gradient(90deg,transparent, var(--gold), transparent); margin:10px 0}
+
+    .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1a1320; color:#fff; padding:12px 16px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.2); font-size:14px; opacity:0; pointer-events:none; transition:opacity .25s ease}
+    .toast.show{opacity:1}
+
+    .test-badge{position:fixed; right:12px; bottom:12px; font-size:12px; padding:6px 8px; border-radius:10px; color:#fff}
+    .ok{background:#2e7d32} .fail{background:#c62828}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">Twelve Days Merge</div>
+      <div class="hud">
+        <div class="pill">Score <div class="big" id="score">0</div></div>
+        <div class="pill">Best <div class="big" id="best">0</div></div>
+        <button class="btn" id="newGame">New Game</button>
+        <button class="btn gold" id="undoBtn" title="Undo last move">Undo ↺</button>
+      </div>
+    </header>
+
+    <div class="panel">
+      <div class="card" style="display:flex; flex-direction:column; align-items:center; gap:12px">
+        <div class="board" id="board">
+          <div class="grid" id="grid"></div>
+        </div>
+        <div style="font-size:12px; color:#7a6c82">Use ⬆️⬇️⬅️➡️ or swipe.</div>
+      </div>
+
+      <div class="card help">
+        <h3>How to play</h3>
+        <p>Merge your way through the carol! Two Partridges → Turtle Doves → French Hens → ... → Drummers Drumming 🥁</p>
+        <div class="goldline"></div>
+        <h3>Carol tiers</h3>
+        <ul id="tierList"></ul>
+        <div class="goldline"></div>
+        <h3>Tips</h3>
+        <ul>
+          <li>Keep your highest gift in a corner.</li>
+          <li>Plan merges and avoid clogging the board.</li>
+          <li>Undo is there if Santa forgives you 🎅</li>
+        </ul>
+        <p class="footer">© Airy Fairy Press • Holiday edition</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">New best!</div>
+  <div id="testBadge" class="test-badge" style="display:none"></div>
+
+  <script>
+    // --- Game Config ---
+    const SIZE = 5; // 5x5 grid works well for 12 tiers
+    const START_TILES = 2;
+    const SPAWN_WEIGHTS = [0.8, 0.18, 0.02]; // mostly tier 0, occasional tier 1, rare tier 2
+
+    // 12 Days of Christmas tiers
+    const TIERS = [
+      {emoji:"🍐", name:"Partridge in a Pear Tree", ring:"#f3efe1"},
+      {emoji:"🕊️", name:"Two Turtle Doves", ring:"#e7f1fa"},
+      {emoji:"🐔", name:"Three French Hens", ring:"#f7ece5"},
+      {emoji:"🐦", name:"Four Calling Birds", ring:"#e9eff7"},
+      {emoji:"💍", name:"Five Gold Rings", ring:"#f5e9c6"},
+      {emoji:"🦆", name:"Six Geese a-Laying", ring:"#e7f6ee"},
+      {emoji:"🦢", name:"Seven Swans a-Swimming", ring:"#eaf3fb"},
+      {emoji:"🥛", name:"Eight Maids a-Milking", ring:"#f1f5ff"},
+      {emoji:"💃", name:"Nine Ladies Dancing", ring:"#ffe9f1"},
+      {emoji:"🕺", name:"Ten Lords a-Leaping", ring:"#efe7ff"},
+      {emoji:"🎶", name:"Eleven Pipers Piping", ring:"#eaf6ff"},
+      {emoji:"🥁", name:"Twelve Drummers Drumming", ring:"#ffeede"}
+    ];
+
+    // --- State ---
+    let grid = []; // numbers (tier index) or null
+    let score = 0; let best = parseInt(localStorage.getItem('td_best')||'0',10);
+    let history = []; // undo stack: {grid, score}
+
+    // --- Helpers ---
+    const idx = (r,c)=> r*SIZE + c;
+
+    function emptyCells(){
+      const cells=[]; for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) if(grid[idx(r,c)]==null) cells.push([r,c]);
+      return cells;
+    }
+    function cloneGrid(g=grid){ return g.slice(); }
+
+    function pushHistory(){ history.push({ grid: cloneGrid(), score }); if(history.length>40) history.shift(); }
+
+    function spawn(){
+      const cells = emptyCells(); if(!cells.length) return false;
+      const [r,c] = cells[Math.floor(Math.random()*cells.length)];
+      const roll = Math.random();
+      let tier = 0; if(roll>SPAWN_WEIGHTS[0]) tier = 1; if(roll>(SPAWN_WEIGHTS[0]+SPAWN_WEIGHTS[1])) tier = 2;
+      grid[idx(r,c)] = tier;
+      drawTiles();
+      return true;
+    }
+
+    function canMove(){
+      if(emptyCells().length) return true;
+      for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+        const t = grid[idx(r,c)];
+        if(r+1<SIZE && grid[idx(r+1,c)]===t) return true;
+        if(c+1<SIZE && grid[idx(r,c+1)]===t) return true;
+      }
+      return false;
+    }
+
+    // 2048-like move logic
+    function move(dir){
+      const dr = {up:-1,down:1,left:0,right:0}[dir];
+      const dc = {up:0,down:0,left:-1,right:1}[dir];
+      const orderR = [...Array(SIZE).keys()].sort((a,b)=> (dir==='down'?b-a:a-b));
+      const orderC = [...Array(SIZE).keys()].sort((a,b)=> (dir==='right'?b-a:a-b));
+
+      let moved = false; pushHistory();
+      const merged = Array(SIZE*SIZE).fill(false);
+
+      for(const r0 of orderR){
+        for(const c0 of orderC){
+          let r=r0, c=c0; const i = idx(r,c); let val = grid[i]; if(val==null) continue;
+          let nr=r+dr, nc=c+dc;
+          while(nr>=0 && nr<SIZE && nc>=0 && nc<SIZE){
+            const j = idx(nr,nc);
+            if(grid[j]==null){ grid[j]=val; grid[idx(r,c)]=null; r=nr; c=nc; moved=true; nr+=dr; nc+=dc; continue; }
+            else if(grid[j]===val && !merged[j]){ grid[j]=Math.min(val+1, TIERS.length-1); grid[idx(r,c)]=null; merged[j]=true; moved=true; score += (val+1)*12; break; }
+            else { break; }
+          }
+        }
+      }
+
+      if(moved){ drawTiles(); spawn(); updateScore(); checkEnd(); }
+      else { history.pop(); }
+    }
+
+    function undo(){
+      const prev = history.pop(); if(!prev) return; grid = prev.grid; score = prev.score; drawTiles(); updateScore();
+    }
+
+    // --- Rendering ---
+    const gridEl = document.getElementById('grid');
+    const boardEl = document.getElementById('board');
+
+    function buildCells(){
+      gridEl.innerHTML='';
+      for(let i=0;i<SIZE*SIZE;i++){
+        const cell=document.createElement('div'); cell.className='cell'; gridEl.appendChild(cell);
+      }
+    }
+
+    function drawTierList(){
+      const ul=document.getElementById('tierList');
+      ul.innerHTML = TIERS.map((t,i)=>`<li>${t.emoji} <strong>${t.name}</strong> (Tier ${i+1})</li>`).join('');
+    }
+
+    function drawTiles(){
+      document.querySelectorAll('.tile').forEach(n=>n.remove());
+      for(let r=0;r<SIZE;r++){
+        for(let c=0;c<SIZE;c++){
+          const val = grid[idx(r,c)]; if(val==null) continue;
+          const tile = document.createElement('div'); tile.className='tile';
+          tile.style.gridRowStart = (r+1); tile.style.gridColumnStart = (c+1);
+          const face = document.createElement('div'); face.className='face';
+          face.style.background = `radial-gradient(120px 90px at 20% 0%, #fff, #fff), #fff`;
+          face.style.boxShadow = `inset 0 0 0 2px ${TIERS[val].ring}`;
+          const em=document.createElement('div'); em.style.fontSize = (val>=9?36:32)+"px"; em.textContent = TIERS[val].emoji;
+          const lab=document.createElement('div'); lab.className='label'; lab.textContent=TIERS[val].name;
+          face.appendChild(em); face.appendChild(lab); tile.appendChild(face); gridEl.appendChild(tile);
+        }
+      }
+    }
+
+    function updateScore(){
+      document.getElementById('score').textContent = score;
+      if(score>best){ best=score; localStorage.setItem('td_best', String(best)); toast('New best!'); }
+      document.getElementById('best').textContent = best;
+    }
+
+    function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=> t.classList.remove('show'), 1400); }
+
+    function checkEnd(){ if(!canMove()){ setTimeout(()=> alert('Board is full! Final score: '+score+'\nTip: Keep your highest gift in a corner.'), 50); } }
+
+    function newGame(){ history.length=0; score=0; grid = Array(SIZE*SIZE).fill(null); for(let i=0;i<START_TILES;i++) spawn(); drawTiles(); updateScore(); }
+
+    // Input
+    window.addEventListener('keydown', (e)=>{
+      const key = e.key;
+      if(['ArrowUp','w','W'].includes(key)) move('up');
+      else if(['ArrowDown','s','S'].includes(key)) move('down');
+      else if(['ArrowLeft','a','A'].includes(key)) move('left');
+      else if(['ArrowRight','d','D'].includes(key)) move('right');
+    });
+
+    // touch swipe
+    let touchStart=null;
+    boardEl.addEventListener('touchstart', e=>{ touchStart = {x:e.touches[0].clientX, y:e.touches[0].clientY}; }, {passive:true});
+    boardEl.addEventListener('touchend', e=>{
+      if(!touchStart) return; const dx = (e.changedTouches[0].clientX - touchStart.x); const dy = (e.changedTouches[0].clientY - touchStart.y);
+      const ax=Math.abs(dx), ay=Math.abs(dy); if(Math.max(ax,ay) < 24) return; if(ax>ay) move(dx>0?'right':'left'); else move(dy>0?'down':'up'); touchStart=null;
+    }, {passive:true});
+
+    document.getElementById('newGame').addEventListener('click', newGame);
+    document.getElementById('undoBtn').addEventListener('click', undo);
+
+    // --- Tiny Test Suite ---
+    (function runTests(){
+      const badge = document.getElementById('testBadge');
+      function pass(txt){ badge.textContent = '✔ ' + txt; badge.className='test-badge ok'; badge.style.display='block'; console.info('[TEST PASS]', txt); }
+      function fail(txt){ badge.textContent = '✖ ' + txt; badge.className='test-badge fail'; badge.style.display='block'; console.error('[TEST FAIL]', txt); }
+      try{
+        // Test 1: grid cells
+        buildCells(); if(document.querySelectorAll('#grid .cell').length !== SIZE*SIZE) throw new Error('Grid cell count mismatch');
+        // Test 2: start tiles
+        newGame(); let filled = grid.filter(x=>x!=null).length; if(filled < START_TILES) throw new Error('Not enough starting tiles');
+        // Test 3: merge increases tier (set controlled state)
+        grid = Array(SIZE*SIZE).fill(null); grid[idx(0,0)]=0; grid[idx(0,1)]=0; drawTiles(); move('left');
+        if(grid[idx(0,0)]!==1) throw new Error('Merge did not produce next tier');
+        pass('All tests passed');
+      }catch(e){ fail(e.message); }
+    })();
+
+    // Boot
+    buildCells(); drawTierList(); newGame(); updateScore();
+  </script>
+</body>
+</html>
